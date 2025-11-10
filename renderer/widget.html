@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auto-Approver Widget</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: transparent;
+      -webkit-app-region: drag;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .widget {
+      width: 200px;
+      height: 80px;
+      background: rgba(30, 30, 30, 0.95);
+      border-radius: 12px;
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .widget.minimized {
+      width: 50px;
+      height: 50px;
+      padding: 8px;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .widget.minimized .header {
+      display: none;
+    }
+
+    .title {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 4px;
+      -webkit-app-region: no-drag;
+    }
+
+    .control-btn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .control-btn:hover {
+      transform: scale(1.1);
+    }
+
+    .minimize-btn {
+      background: #f5a623;
+    }
+
+    .close-btn {
+      background: #ff5f56;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .widget.minimized .status {
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .status-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4caf50;
+      animation: pulse 2s infinite;
+    }
+
+    .widget.minimized .status-indicator {
+      width: 12px;
+      height: 12px;
+    }
+
+    .status-indicator.paused {
+      background: #ff9800;
+      animation: none;
+    }
+
+    .status-indicator.disabled {
+      background: #f44336;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .status-text {
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 10px;
+    }
+
+    .widget.minimized .status-text {
+      display: none;
+    }
+
+    .counter {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .widget.minimized .counter {
+      font-size: 9px;
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+
+    .widget.minimized .actions {
+      display: none;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 6px;
+      border: none;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 10px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    .action-btn:active {
+      transform: translateY(0);
+    }
+
+    .action-btn.pause {
+      background: rgba(255, 152, 0, 0.2);
+      color: #ff9800;
+    }
+
+    .action-btn.pause:hover {
+      background: rgba(255, 152, 0, 0.3);
+    }
+
+    .notification {
+      position: absolute;
+      bottom: -40px;
+      left: 0;
+      right: 0;
+      background: rgba(76, 175, 80, 0.95);
+      color: white;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 10px;
+      text-align: center;
+      opacity: 0;
+      transition: all 0.3s;
+    }
+
+    .notification.show {
+      bottom: -50px;
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget" id="widget">
+    <div class="header">
+      <span class="title">Auto-Approver</span>
+      <div class="controls">
+        <button class="control-btn minimize-btn" id="minimizeBtn" title="Minimize">−</button>
+        <button class="control-btn close-btn" id="closeBtn" title="Close">×</button>
+      </div>
+    </div>
+
+    <div class="status">
+      <div class="status-indicator" id="statusIndicator"></div>
+      <div class="status-text" id="statusText">Active</div>
+    </div>
+
+    <div class="counter" id="counter">0 approvals</div>
+
+    <div class="actions">
+      <button class="action-btn pause" id="pauseBtn">Pause</button>
+      <button class="action-btn" id="logBtn">Log</button>
+    </div>
+
+    <div class="notification" id="notification">Approval detected!</div>
+  </div>
+
+  <script src="widget.js"></script>
+</body>
+</html>

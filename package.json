@@ -1,0 +1,37 @@
+{
+  "name": "auto-approver",
+  "version": "1.0.0",
+  "description": "Auto-approval widget for AI coding assistants on macOS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build": "electron-builder",
+    "build:mac": "electron-builder --mac"
+  },
+  "keywords": [
+    "electron",
+    "automation",
+    "macos",
+    "ai-assistant"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "electron-store": "^8.1.0"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.autoapprover.app",
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": "dmg",
+      "extendInfo": {
+        "NSAccessibilityUsageDescription": "This app needs accessibility access to monitor and auto-approve dialogs in AI coding assistants."
+      }
+    }
+  }
+}
